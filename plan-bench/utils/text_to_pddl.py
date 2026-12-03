@@ -151,7 +151,7 @@ def text_to_plan_obfuscated(text, action_set, plan_file, data, ground_flag=False
 
 
     # object_names = [x.lower() for x in LD.values()]
-    raw_actions = data['actions'].keys()
+    raw_actions = list(data['actions'])
     # ----------- GET PLAN FROM TEXT ----------- #
     plan = ""
     readable_plan = ""
@@ -170,7 +170,7 @@ def text_to_plan_obfuscated(text, action_set, plan_file, data, ground_flag=False
             continue
         action = raw_actions[np.where(action_list)[0][0]]
         # Extracting Objects
-        n_objs = data['actions']['action'].count('{}')        
+        n_objs = data['actions'][action].count('{}')
         objs = ['o'+o for o in object_list]
         if len(objs) != n_objs:
             continue
@@ -317,12 +317,12 @@ def text_to_state_mystery(preds, data):
         if pddl_pred == '':
             continue
         objs = []
-        for obj in pred.split(pddl_map):
+        for obj in pred.split(pddl_pred):
             for block in data['encoded_objects']:
                 if data['encoded_objects'][block] in obj:
                     objs.append(block)
                     break
-        pddl_pred += '_'+ '_'.join(objs)
+        pddl_pred += ''.join('_' + obj for obj in objs)
         pddl_state.append(pddl_pred)
     return pddl_state
 
@@ -361,25 +361,33 @@ def text_to_state_blocksworld(preds, data):
 
 
 def text_to_state_logistics(preds, data):
-    pddl_state = []
-    for pred in preds:
-        pred = pred.strip()
-        if pred == '':
-            continue
-        if ' not ' in pred:
-            continue
-        if ' is at ' in pred:
-            objs = [i for i in pred.split(' is at ') if len(i)>0]
-            pddl_pred = 'at_' + '_'.join(objs)
-        elif ' is in ' in pred:
-            objs = [i for i in pred.split(' is in ') if len(i)>0]
-            pddl_pred = 'in_' + '_'.join(objs)
-        else:
-            continue
-        pddl_state.append(pddl_pred)
-    return pddl_state
+    import re
 
-
+    # Reverse the same object and predicate vocabulary used by the renderer.
+    templates = dict(data['predicates'])
+    templates.update({name: '{} is a ' + name for name in
+                      ('airplane', 'city', 'location', 'obj', 'truck')})
+    state = []
+    for clause in preds:
+        for predicate, template in templates.items():
+            pattern = re.escape(template).replace(r'\{\}', '(.+?)')
+            match = re.fullmatch(pattern, clause.strip())
+            if match is None:
+                continue
+            objects = []
+            for name in match.groups():
+                for prefix, object_template in data['encoded_objects'].items():
+                    object_pattern = re.escape(object_template).replace(r'\{\}', r'(\d+)')
+                    object_match = re.fullmatch(object_pattern, name)
+                    if object_match:
+                        objects.append(prefix + '-'.join(object_match.groups()))
+                        break
+                else:
+                    break
+            if len(objects) == len(match.groups()):
+                state.append('_'.join([predicate, *objects]))
+                break
+    return state
 
 
 def text_to_state_depots(preds, data):

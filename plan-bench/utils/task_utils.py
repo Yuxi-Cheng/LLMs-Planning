@@ -10,7 +10,7 @@ def get_action_text(action, data):
         objs = [data["encoded_objects"][j] for j in pred[1:]]
     elif 'logistics' in data['domain_name']:
         # print(pred)
-        objs = [data["encoded_objects"][obj[0]].format(*[chr for chr in obj if chr.isdigit()]) for obj in pred[1:]]
+        objs = [data["encoded_objects"][obj[0]].format(*obj[1:].split('-')) for obj in pred[1:]]
     elif 'depots' in data['domain_name']:
         objs = pred[1:]
     # ADD SPECIFIC TRANSLATION FOR EACH DOMAIN HERE
@@ -32,12 +32,15 @@ def get_state_translation(state, data):
         elif 'blocksworld' in DATA["domain_name"]:
             objs = [DATA["encoded_objects"][j] for j in pred[1:]]
         elif 'logistics' in DATA["domain_name"]:
-            objs = [DATA["encoded_objects"][obj[0]].format(*[chr for chr in obj if chr.isdigit()]) for obj in pred[1:]]
+            objs = [DATA["encoded_objects"][obj[0]].format(*obj[1:].split('-')) for obj in pred[1:]]
         elif 'depots' in data['domain_name']:
             objs = pred[1:]
         # ADD SPECIFIC TRANSLATION FOR EACH DOMAIN HERE
         try:
-            state_text.append(DATA['predicates'][pred[0]].format(*objs))
+            template = DATA['predicates'][pred[0]]
+            if DATA['domain_name'] == 'logistics' and not template:
+                template = '{} is a ' + pred[0]
+            state_text.append(template.format(*objs))
         except KeyError:
             # print(f"KeyError: {pred[0]}")
             pass
@@ -466,6 +469,9 @@ def get_val_feedback(domain_file, instance_file, plan_file):
         
 
 def get_validation_message(val_message, data):
+    if val_message["validation_info"]["is_valid_plan"]:
+        return "The above plan is valid.\n"
+
     unmet_precond, unmet_goal = val_message['unmet_info']['unmet_precond'], val_message['unmet_info']['unmet_goal']
     
     error_message = "The above plan is invalid."

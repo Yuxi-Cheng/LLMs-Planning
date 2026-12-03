@@ -20,7 +20,7 @@ def parse_problem(problem, data, shuffle):
                     objs.append(OBJS[subterm.name])
                 elif 'logistics' in data['domain_name']:
                     obj = subterm.name
-                    objs.append(f"{OBJS[obj[0]].format(*[chr for chr in obj if chr.isdigit()])}")
+                    objs.append(f"{OBJS[obj[0]].format(*obj[1:].split('-'))}")
                 elif 'depots' in data['domain_name']:
                     objs.append(subterm.name)
                 # ADD SPECIFIC TRANSLATION FOR EACH DOMAIN HERE
@@ -102,7 +102,7 @@ def instance_to_text(problem, get_plan, data, shuffle=False):
             elif 'blocksworld' in data['domain_name']:
                 objs = [OBJS[obj] for obj in objs]
             elif 'logistics' in data['domain_name']:
-                objs = [f"{OBJS[obj[0]].format(*[chr for chr in obj if chr.isdigit()])}" for obj in objs]
+                objs = [f"{OBJS[obj[0]].format(*obj[1:].split('-'))}" for obj in objs]
             #elif 'depots' in data['domain_name']:  no formatting necessary
             # ADD SPECIFIC TRANSLATION FOR EACH DOMAIN HERE
         
