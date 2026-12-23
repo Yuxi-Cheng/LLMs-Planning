@@ -1,0 +1,105 @@
+{
+  "frozen_utc": "2026-12-23T16:01:59.905957+00:00",
+  "cohort_seed": 42,
+  "formal_inputs_sha256": "9b7024b948b981028aeeb67ff693390c20d047e07603112274e60a9bcb7cce9e",
+  "image_id": "sha256:22cfc6c9fb5236309000d54328a13244f3066fa0922c2de77d03f85f67eb2fdc",
+  "model": "gpt-6-luna",
+  "effort": "low",
+  "web_search": "disabled",
+  "timeout": 1800,
+  "harbor": "0.27.0",
+  "codex": "0.118.0",
+  "historical_agent_image": true,
+  "objective": "Check fixed 159-task verification parity after transmitting effort=low explicitly. All six rounds reported separately from the historical formal and exploratory results.",
+  "design": "Each pair runs two isolated Codex sessions. Within each source domain/file, rank by SHA-256 of planbench-review-173:{block}:{task_id}, alternate first API call, swap each task in the next round. Blocks 1,2,3. Absolute order randomized per round. Pilot is one separate paired run of one instance per stratum.",
+  "criterion": "Raw run ranges overlap per metric. Report binary, with_type, with_explanation, sample SEM, directions, and paired differences. No early stop by score. No mixing of settings.",
+  "errors": "Rate-limit and infrastructure retries only. Keep all attempt records. Completed attempts without an answer score 0. Apply the same rule to each side. Investigate any timeouts and other exceptions before resumption.",
+  "stages": [
+    {
+      "round": 0,
+      "pilot": true,
+      "n": 6,
+      "first": {
+        "harbor": 3,
+        "original": 3
+      },
+      "order_hash": "6feb0cc0fb827e12f6ca17bb62852bb334bba668f4f414127ce0c2a33544ead4",
+      "input_hash": "93d32b1a9e5457532d4c1fa49293b02b5cc805b12cb3491a7d0c3aa5ab18ce31"
+    },
+    {
+      "round": 1,
+      "pilot": false,
+      "n": 159,
+      "first": {
+        "original": 80,
+        "harbor": 79
+      },
+      "order_hash": "535b6c74696ec9fa51eb98afbf2059ddec8e5f7ee397611277578b18ef02096a",
+      "input_hash": "2dfa1db854b046be3a8a5dc1ab6929f0948f1c86a5dc44d19ab72b9b17dc89cd"
+    },
+    {
+      "round": 2,
+      "pilot": false,
+      "n": 159,
+      "first": {
+        "harbor": 80,
+        "original": 79
+      },
+      "order_hash": "f052d8f942635e8130714fdbaf07400561ccc1f84b5683a16e90379c39da9425",
+      "input_hash": "4aa23bac60dcd621b2e45012522477845720d01fa138445ba90ca1424c965646"
+    },
+    {
+      "round": 3,
+      "pilot": false,
+      "n": 159,
+      "first": {
+        "original": 80,
+        "harbor": 79
+      },
+      "order_hash": "e4c222521982e9b7f437f029f7759f30edb383666b694f1f4f91cdd629836e3e",
+      "input_hash": "0bc80d627e3a7b4180cd298627d59d4fac37cddc82c1c181c4972c1ff4ae0109"
+    },
+    {
+      "round": 4,
+      "pilot": false,
+      "n": 159,
+      "first": {
+        "harbor": 80,
+        "original": 79
+      },
+      "order_hash": "a8bc336caa1f2ee630ec7c9c535b3e45a09209828b89c398776a51af0b778b3a",
+      "input_hash": "a520ff5470d7d4bc262c13b2eaa2d28a0075e0b11f8e5d6bb08832da500b5e9e"
+    },
+    {
+      "round": 5,
+      "pilot": false,
+      "n": 159,
+      "first": {
+        "original": 80,
+        "harbor": 79
+      },
+      "order_hash": "23659c6a2b1ab06b32e0cdfad17b3373628d752ea810ac841de316cec48e2c0b",
+      "input_hash": "2f6c257021a4fe67a0fb9120554a9bc1a5d68a73f36fa11b73328b5c3aca784e"
+    },
+    {
+      "round": 6,
+      "pilot": false,
+      "n": 159,
+      "first": {
+        "harbor": 80,
+        "original": 79
+      },
+      "order_hash": "3616abef7c1c72f54cec51fa225b32587fbff0ca94c51807126a9a5cfc3fe383",
+      "input_hash": "f29823ffab9643c1d80950e0f53d5665a69853c4d350cbb06c38a62bdbf8caf1"
+    }
+  ],
+  "files": {
+    "codex-http.toml": "c47d38c1c1cee0b8a069d8a4e85ee4fe4d0369d2638699468647f4a6e616296a",
+    "upstream/harbor_parity/run_codex.py": "9257955ac52100d91d8b27fb51b0a09e3eb7b35d2f15e669f06616bcf0194142",
+    "upstream/harbor_parity/codex_entry.py": "d40b14ccda4e125af5adbb58cf5e315e3af997c8d0dc16d114d0fa971a091e9d",
+    "upstream/harbor_parity/score.py": "9cf145478a03bf6d1d5733525efe3b167b4ba2c4d94478c9862126f9e5522843",
+    "upstream/plan-bench/response_evaluation.py": "196979a4dedee892cfa35b7a04cb7997e41a3f334e68f7262f244c1947e54b08",
+    "upstream/plan-bench/utils/text_to_pddl.py": "58d8b479409f9a4187d489ec7d74baf9ee6c19fe7985ffef85e85c8cce8a2bb2",
+    "tasks/planbench-blocksworld-task-3-plan-verification-6/tests/score.py": "fa050699b3a053d0ad51c10fc6e0f94b49cb5f866e45a4396b58fe59cc933d81"
+  }
+}
