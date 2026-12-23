@@ -1,6 +1,7 @@
 """Score one saved answer through the original ResponseEvaluator methods."""
 import argparse
 import ast
+from functools import partial
 import importlib.util
 import json
 import os
@@ -21,12 +22,19 @@ def val_verdict(result):
         return False
     if result.returncode == 0 and any(line.lstrip(',') == 'Bad plan description!' for line in lines):
         return False
-    if result.returncode == 255 and 'Error: Bad operator in plan!' in lines:
+    if result.returncode == 255 and lines.intersection({
+        'Error: Bad operator in plan!', 'Error: Error in type-checking!', 'Error in type-checking!'
+    }):
         return False
     raise RuntimeError(f'VAL did not produce an expected verdict (exit {result.returncode})')
 
 
-def checked_validate_plan(domain, instance, plan_file):
+def checked_validate_plan(domain, instance, plan_file, *, parser):
+    reader = PDDLReader(raise_on_error=True)
+    reader.parse_domain(str(domain))
+    problem = reader.parse_instance(str(instance))
+    if not parser.valid_plan_arguments(Path(plan_file).read_text(), problem):
+        return False
     result = subprocess.run(
         [str(Path(os.environ['VAL']) / 'validate'), str(domain), str(instance), str(plan_file)],
         capture_output=True, text=True, timeout=60,
@@ -53,8 +61,11 @@ def main():
     rows=json.loads((root/'prompts'/a.domain/f'{a.category}.json').read_text())['instances']
     row=next(r for r in rows if r['instance_id']==a.instance_id)
     row['llm_raw_response']=a.answer.read_text() if a.answer.is_file() else None
-    ns=dict(validate_plan=checked_validate_plan,os=os,yaml=yaml,PDDLReader=PDDLReader,ModelWriter=ModelWriter,
+    ns=dict(validate_plan=partial(checked_validate_plan, parser=parser),os=os,yaml=yaml,PDDLReader=PDDLReader,ModelWriter=ModelWriter,
             text_to_state=parser.text_to_state,text_to_plan=parser.text_to_plan,tqdm=lambda xs:xs)
+    if 'execution' in a.category:
+        row['ground_truth_plan'] = parser.visible_state(row['ground_truth_plan'], config)
+        ns['text_to_state'] = lambda text, data: parser.visible_state(parser.text_to_state(text, data), data)
     utility=ast.parse((root/'utils/__init__.py').read_text())
     functions=[n for n in utility.body if isinstance(n,ast.FunctionDef) and n.name in ('get_cost_gpt_3',)]
     cls=next(n for n in ast.parse((root/'response_evaluation.py').read_text()).body if isinstance(n,ast.ClassDef) and n.name=='ResponseEvaluator')

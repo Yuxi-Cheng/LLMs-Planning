@@ -39,7 +39,7 @@ def get_state_translation(state, data):
         try:
             template = DATA['predicates'][pred[0]]
             if DATA['domain_name'] == 'logistics' and not template:
-                template = '{} is a ' + pred[0]
+                continue
             state_text.append(template.format(*objs))
         except KeyError:
             # print(f"KeyError: {pred[0]}")
