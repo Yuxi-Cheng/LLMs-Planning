@@ -38,7 +38,7 @@ Supply `OPENAI_API_KEY` through the environment. For a custom Responses endpoint
 
 ```bash
 python harbor_parity/run_codex.py --inputs /tmp/planbench-inputs.json \
-  --output-dir /tmp/planbench-run-1 --image MATCHED_AGENT_IMAGE \
+  --output-dir /tmp/planbench-run-1 --image "$MATCHED_AGENT_IMAGE" \
   --codex-version 0.118.0 --model gpt-6-luna --reasoning-effort low \
   --web-search disabled --answer-file answer.txt --timeout 1800
 ```
@@ -66,7 +66,7 @@ python harbor_parity/validation/verification_schedule.py /tmp/planbench-inputs.j
 
 Round 0 is a separate six-pair sanity check. Rounds 1–6 each contain 159 pairs. Substitute the appropriate round's `inputs.json` in both commands. For each pair, `order.json` lists which runner sends the first model request. The order reverses for each task in the second round of each two-round block. Use independent sessions and enforce the order when dispatching the requests. The example commands run each side independently. Report all six rounds separately from the original three.
 
-Codex CLI 0.118.0 omits the reasoning setting for models outside its catalog unless support is enabled. The follow-up sets `model_supports_reasoning_summaries = true` and `model_reasoning_summary = "none"` on both sides, then checks that the outgoing request contains `"reasoning": {"effort": "low"}`. The original runs requested low effort through the CLI without these overrides.
+Codex CLI 0.118.0 omits the reasoning setting for models outside its catalog unless support is enabled. The follow-up sets `model_supports_reasoning_summaries = true` and `model_reasoning_summary = "none"` on both sides, then checks that the outgoing request contains `"reasoning": {"effort": "low"}`. The original three rounds and the earlier six diagnostic rounds requested low effort through the CLI without these overrides. To reproduce that configuration, take `run_codex.py` and `codex_entry.py` together from `71dc1e4`, and pass an empty TOML file as `--base-config` to the Harbor helper. Keep the current scorer on both sides for regrading.
 
 ## Score an answer
 
