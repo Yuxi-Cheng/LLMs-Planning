@@ -1,5 +1,22 @@
 # LLMs and Planning
 
+## Harbor parity for PlanBench
+
+This branch supports the [PlanBench adapter](https://github.com/harbor-framework/adapters/pull/173).
+Use Python 3.12+, PyYAML 6.0.2 and Docker. The [parity guide](harbor_parity/README.md)
+describes the source repairs, matched Codex image and scoring commands.
+
+```bash
+python harbor_parity/prepare.py --split parity --output /tmp/planbench-inputs.json
+python harbor_parity/validation/verification_schedule.py /tmp/planbench-inputs.json /tmp/verification
+python harbor_parity/run_codex.py --inputs /tmp/verification/r0/inputs.json \
+  --output-dir /tmp/planbench-original-pilot --image "$MATCHED_AGENT_IMAGE" \
+  --codex-version 0.118.0 --model gpt-6-luna --reasoning-effort low \
+  --web-search disabled --answer-file answer.txt --timeout 1800
+```
+
+## Original project
+
 This repo has the code for four papers:
 1. The code in 'plan-bench' subdirectory belongs to the paper ["PlanBench: An Extensible Benchmark for Evaluating Large Language Models on Planning and Reasoning about Change"](https://arxiv.org/abs/2206.10498)
 2. The code in 'llm_planning_analysis' subdirectory belongs to the paper ["On the Planning Abilities of Large Language Models--A Critical Investigation"](https://arxiv.org/abs/2305.15771)

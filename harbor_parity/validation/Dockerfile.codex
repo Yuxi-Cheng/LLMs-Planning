@@ -1,0 +1,9 @@
+# Build planbench-task from the adapter's environment/Dockerfile first.
+ARG TASK_IMAGE=planbench-task:local
+FROM ${TASK_IMAGE}
+RUN apt-get update && apt-get install -y nodejs npm ripgrep \
+    && rm -rf /var/lib/apt/lists/*
+RUN npm install -g node@22.23.5 \
+    && test "$(node --version)" = "v22.23.5" \
+    && npm install -g @openai/codex@0.118.0 \
+    && test "$(codex --version)" = "codex-cli 0.118.0"

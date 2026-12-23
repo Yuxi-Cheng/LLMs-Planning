@@ -16,7 +16,7 @@ The Harbor side must use these same repaired files. No tasks are excluded.
 
 ## Prepare inputs
 
-With Python 3.11+ and PyYAML 6.0.2:
+Use Python 3.12+ with PyYAML 6.0.2.
 
 ```bash
 python harbor_parity/prepare.py --split parity --output /tmp/planbench-inputs.json
@@ -26,7 +26,15 @@ The subset has 1,563 tasks: independently rank instance IDs in each of the 53 do
 
 ## Run Codex
 
-The runner starts an isolated container for each prompt; reference answers and scorer data are not copied into the agent container. Credentials are supplied through environment variables, never command-line values or committed files.
+Set `ADAPTER` to the absolute path of `src/planbench` in the adapters checkout. Build the task environment and add Node 22.23.5 and Codex CLI 0.118.0 for both agents. Use one local image ID for all paired runs. Base images and packages can change between builds.
+
+```bash
+docker build -t planbench-task:local "$ADAPTER/src/planbench/task-template/environment"
+docker build -t planbench-codex:0.118.0 - < harbor_parity/validation/Dockerfile.codex
+export MATCHED_AGENT_IMAGE=$(docker image inspect --format '{{.Id}}' planbench-codex:0.118.0)
+```
+
+Supply `OPENAI_API_KEY` through the environment. For a custom Responses endpoint, set `OPENAI_BASE_URL` to the same container-accessible URL on both sides. The original runner starts a fresh container per prompt and scores the saved answer separately. The agent image includes VAL and Tarski. Reference data stays outside the agent container.
 
 ```bash
 python harbor_parity/run_codex.py --inputs /tmp/planbench-inputs.json \
@@ -35,7 +43,18 @@ python harbor_parity/run_codex.py --inputs /tmp/planbench-inputs.json \
   --web-search disabled --answer-file answer.txt --timeout 1800
 ```
 
-The agent image must match the Harbor agent environment, including installed tools and dependencies. Pin and record its image ID before running. The current runner retains execution logs, sessions, answer presence and errors; rate-limit classification and retries must be handled by the experiment orchestrator without scoring rejected requests as wrong answers.
+To run the same inputs on Harbor, set `TASKS` to the adapter's generated task directory. The helper compares the prompts byte for byte and sets the image ID in fresh copies. It writes the matching endpoint settings to a local TOML file.
+
+```bash
+python harbor_parity/validation/match_tasks.py /tmp/planbench-inputs.json "$TASKS" \
+  /tmp/planbench-matched "$MATCHED_AGENT_IMAGE" --base-config "$ADAPTER/codex-luna.toml" \
+  --codex-config /tmp/planbench-codex.toml
+harbor run -p /tmp/planbench-matched -a codex -m openai/gpt-6-luna \
+  --ak version=0.118.0 --ak config=/tmp/planbench-codex.toml \
+  --ak reasoning_effort=low --ak web_search=disabled
+```
+
+Use a fresh output directory per round. Retain the execution logs, answer presence and errors for each attempt. Exclude rate-limit rejections from scoring and retry them on either side.
 
 ## Reproduce the verification follow-up
 
@@ -45,7 +64,7 @@ The [design](validation/verification_design.json) specifies six rounds on the or
 python harbor_parity/validation/verification_schedule.py /tmp/planbench-inputs.json /tmp/verification
 ```
 
-Round 0 is a separate six-pair sanity check. Rounds 1–6 each contain 159 pairs. For each pair, `order.json` lists which runner sends the first model request. Reverse the order for each task in the next round of each two-round block. Use independent sessions for the two runners. Report all six rounds separately from the original three.
+Round 0 is a separate six-pair sanity check. Rounds 1–6 each contain 159 pairs. Substitute the appropriate round's `inputs.json` in both commands. For each pair, `order.json` lists which runner sends the first model request. The order reverses for each task in the second round of each two-round block. Use independent sessions and enforce the order when dispatching the requests. The example commands run each side independently. Report all six rounds separately from the original three.
 
 Codex CLI 0.118.0 omits the reasoning setting for models outside its catalog unless support is enabled. The follow-up sets `model_supports_reasoning_summaries = true` and `model_reasoning_summary = "none"` on both sides, then checks that the outgoing request contains `"reasoning": {"effort": "low"}`. The original runs requested low effort through the CLI without these overrides.
 
